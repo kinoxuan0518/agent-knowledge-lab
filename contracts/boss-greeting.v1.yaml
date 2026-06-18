@@ -1,0 +1,61 @@
+# ─────────────────────────────────────────────────────────────────────────
+# boss-greeting.v1 — "BOSS 直聘打招呼" 能力的运行时无关契约（canonical）
+#
+# 这是该能力【唯一的事实源】：它声明一次 BOSS 打招呼 run 必须消费哪些上下文、
+# 必须产出哪些结构化产物。它不属于任何消费方——HireSeek 现在读它，Claude Code
+# 的 skill 以后也可以读它。消费方各自有薄 adapter，但都不持有这份知识的副本。
+#
+# 刻意保持纯数据（YAML），不含任何运行时（TS/Python/skill frontmatter）耦合。
+# ─────────────────────────────────────────────────────────────────────────
+
+name: boss_greeting
+version: 1
+description: >
+  在 BOSS 直聘上按岗位画像筛选候选人并打招呼，产出【结构化】的已触达候选人清单
+  与可审计执行轨迹——而不是靠自然语言总结让下游去猜。
+
+# 这个能力运行时需要被注入的上下文。
+# 契约只【声明依赖】，由消费方按需组装；canonical 层不持有公司/岗位的副本。
+# 标注 visibility 以区分"可公开的方法论"与"必须隔离的私有事实"。
+requires:
+  context:
+    - key: company_profile
+      visibility: private        # 公司事实——私有，不入公开仓库
+    - key: active_job
+      visibility: private        # 当前岗位画像——私有
+    - key: candidate_evaluation_policy
+      visibility: public         # 评估框架——方法论，可公开
+    - key: outreach_policy
+      visibility: public         # 触达话术原则——可公开
+    - key: boss_channel_strategy
+      visibility: public         # BOSS 渠道使用策略（筛选项怎么用等）——可公开
+    - key: recent_candidate_memory
+      visibility: private        # 近期候选人记忆——私有
+
+# 这个能力跑完后【必须】写入的产物。验证器据此核查 run 是否真的履约。
+writes:
+  - contacted_candidates         # 结构化候选人清单，schema 见 outputs
+  - run_trace                    # 可审计执行轨迹
+  - interaction_log              # 每次触达的交互记录
+
+# 产出的结构化对象，schema 在 sandbox 的 schemas/ 下单独定义。
+outputs:
+  contacted_candidates:
+    schema: contacted-candidate.v1
+    description: >
+      本轮已打招呼的候选人，逐条结构化。每个字段都应来自页面真实信息或 do-er 的
+      明确判断，而不是事后从总结文本里正则抠出来。
+
+tools:
+  - browser
+  - web_search
+  - database
+
+# 第一刀的验收标准——消费方实现后据此自测（HireSeek 的 smoke test 直接对照这几条）。
+acceptance:
+  - 一轮 run 结束后 task_runs 有本轮记录
+  - candidates 有结构化候选人，且 job_id = 当前 active job（不是 'default'）
+  - run_actions 有本轮 trace，可按 run_id 取回
+  - verifyRun(runId) 能审到【本轮】候选人（而非泛泛的"今天"）
+  - complianceCheck(runId) 能审到【本轮】轨迹
+  - goalBoard 的累计触达不再是 0

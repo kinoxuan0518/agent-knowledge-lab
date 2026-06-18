@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "contacted-candidate.v1",
+  "title": "ContactedCandidate v1",
+  "description": "一名本轮已被触达（打招呼）的候选人的结构化记录。这是 boss-greeting.v1 契约的 outputs.contacted_candidates 的元素形态——下游 verifier / 漏斗 / 校准都按此结构吃数据，不靠总结文本解析。",
+  "type": "object",
+  "required": ["name", "greeting_sent"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "候选人姓名（页面所见）"
+    },
+    "company": {
+      "type": ["string", "null"],
+      "description": "当前/最近公司"
+    },
+    "title": {
+      "type": ["string", "null"],
+      "description": "当前/最近职位"
+    },
+    "location": {
+      "type": ["string", "null"],
+      "description": "所在城市/地区"
+    },
+    "evidence": {
+      "type": ["string", "null"],
+      "description": "为什么联系 ta 的依据（一句话，来自简历/列表页可见信息），供质检核对匹配度"
+    },
+    "fit_score": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "do-er 的自评匹配分 0-100（独立验证器会反向重判，不被此分锚定）"
+    },
+    "greeting_sent": {
+      "type": "boolean",
+      "description": "是否真的发出了打招呼（false 表示看了但跳过/未发）"
+    },
+    "greeting_text": {
+      "type": ["string", "null"],
+      "description": "实际发出的打招呼文案（供合规验证器核查是否群发感/是否走心）"
+    },
+    "profile_url": {
+      "type": ["string", "null"],
+      "description": "候选人主页/详情页 URL（可回溯）"
+    },
+    "source_channel": {
+      "type": "string",
+      "enum": ["boss", "maimai", "linkedin"],
+      "description": "来源渠道。消费方可在持久化阶段按运行渠道补充；BOSS 契约下默认为 boss。"
+    }
+  }
+}
