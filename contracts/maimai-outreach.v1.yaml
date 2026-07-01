@@ -1,0 +1,57 @@
+# ─────────────────────────────────────────────────────────────────────────
+# maimai-outreach.v1 — "脉脉招聘触达" 能力的运行时无关契约（canonical）
+#
+# 这是脉脉触达能力的结构化产出契约：声明一次 run 必须消费哪些上下文、
+# 必须写出哪些产物。它不绑定 HireSeek、Claude Code 或某个具体 skill。
+# 消费方各自负责装配上下文和执行工具，但都不应该复制这份契约。
+# ─────────────────────────────────────────────────────────────────────────
+
+name: maimai_outreach
+version: 1
+description: >
+  在脉脉招聘端按明确搜索策略执行搜索、筛选、候选人判断和触达，产出结构化已触达
+  候选人与可审计执行轨迹。
+
+requires:
+  context:
+    - key: company_profile
+      visibility: private
+    - key: active_job
+      visibility: private
+    - key: candidate_evaluation_policy
+      visibility: public
+    - key: outreach_policy
+      visibility: public
+    - key: maimai_channel_strategy
+      visibility: public
+    - key: recent_candidate_memory
+      visibility: private
+
+writes:
+  - contacted_candidates
+  - run_trace
+  - interaction_log
+
+outputs:
+  contacted_candidates:
+    schema: contacted-candidate.v1
+    description: >
+      本轮已触达的脉脉候选人，逐条结构化记录候选人证据、搜索轮次、筛选依据、
+      个性化触达文案和发送后状态。
+  outreach_output:
+    schema: outreach-output.v1
+    description: >
+      每条真实触达必须保留 evidence、personalization_evidence、message_intent
+      和 greeting_text，供 verifier/compliance 审计。
+
+tools:
+  - browser
+  - database
+
+acceptance:
+  - 一轮 run 结束后 task_runs 有本轮记录
+  - run_actions 有本轮 search-round、platform-prefilter、candidate-screen 轨迹
+  - 已触达候选人必须写入 contacted_candidates 和 interaction_log
+  - 每次真实发送后必须立即 record_contacted
+  - complianceCheck(runId) 能审到本轮轨迹
+  - 0 触达时必须能区分策略缺失、筛选无结果、权限/验证码、用户停止或平台限制
